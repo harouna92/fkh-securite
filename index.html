@@ -1660,7 +1660,7 @@ footer::before{
         </div>
       </div>
 
-      <form class="form reveal" name="contact-fkh" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+      <form class="form reveal" name="contact-fkh" id="form-devis" method="POST" action="/api/devis">
         <input type="hidden" name="form-name" value="contact-fkh">
         <p style="display:none"><label>N'écrivez rien ici : <input name="bot-field"></label></p>
         <h3>Demande de devis</h3>
@@ -1712,7 +1712,41 @@ footer::before{
         </label>
 
         <button type="submit" class="btn btn-primary">Envoyer ma demande <span class="btn-arrow"></span></button>
+        <p id="form-devis-etat" role="status" aria-live="polite" style="margin:14px 0 0;font-size:15px;line-height:1.5"></p>
       </form>
+      <script>
+      /* Envoi réel du formulaire (13/09/2026) : la demande part par mail à contact@fkhsecurite.fr.
+         Si l'envoi échoue, on le dit et on donne le téléphone : jamais de fausse confirmation. */
+      (function () {
+        var f = document.getElementById('form-devis');
+        var etat = document.getElementById('form-devis-etat');
+        if (!f) return;
+        f.addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (!f.reportValidity()) return;
+          var bouton = f.querySelector('button[type="submit"]');
+          bouton.disabled = true;
+          etat.style.color = '';
+          etat.textContent = 'Envoi en cours…';
+          var donnees = {};
+          new FormData(f).forEach(function (v, k) { donnees[k] = v; });
+          fetch('/api/devis', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(donnees) })
+            .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+            .then(function (res) {
+              if (res && res.ok) {
+                f.reset();
+                etat.style.color = '#1e8e3e';
+                etat.textContent = '✓ Votre demande a bien été envoyée. Nous vous recontactons rapidement.';
+              } else { throw new Error('refus'); }
+            })
+            .catch(function () {
+              etat.style.color = '#c0392b';
+              etat.innerHTML = 'L\'envoi n\'a pas abouti. Appelez-nous au <a href="tel:+33465842584">04 65 84 25 84</a> ou écrivez à <a href="mailto:contact@fkhsecurite.fr">contact@fkhsecurite.fr</a>.';
+            })
+            .finally(function () { bouton.disabled = false; });
+        });
+      })();
+      </script>
     </div>
   </div>
 </section>
